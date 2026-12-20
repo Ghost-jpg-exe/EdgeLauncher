@@ -192,6 +192,105 @@ function Save-Panels {
     </Setter.Value>
    </Setter>
   </Style>
+  <Style x:Key="SettingsChoice" TargetType="ComboBoxItem">
+   <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+   <Setter Property="Padding" Value="10,7"/>
+   <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="ComboBoxItem">
+      <Border x:Name="Choice" CornerRadius="7" Margin="1" Padding="{TemplateBinding Padding}" Background="Transparent">
+       <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"/>
+      </Border>
+      <ControlTemplate.Triggers>
+       <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="Choice" Property="Background" Value="{DynamicResource ControlBrush}"/></Trigger>
+       <Trigger Property="IsSelected" Value="True"><Setter TargetName="Choice" Property="Background" Value="{DynamicResource AccentBrush}"/></Trigger>
+      </ControlTemplate.Triggers>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+  </Style>
+  <Style x:Key="SettingsCombo" TargetType="ComboBox">
+   <Setter Property="Background" Value="{DynamicResource ControlBrush}"/>
+   <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+   <Setter Property="BorderBrush" Value="{DynamicResource PanelBorderBrush}"/>
+   <Setter Property="BorderThickness" Value="1"/>
+   <Setter Property="FontSize" Value="13"/>
+   <Setter Property="Height" Value="34"/>
+   <Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+   <Setter Property="MaxDropDownHeight" Value="190"/>
+   <Setter Property="ItemContainerStyle" Value="{StaticResource SettingsChoice}"/>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="ComboBox">
+      <Grid>
+       <Border x:Name="Field" CornerRadius="9" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"/>
+       <ToggleButton x:Name="DropButton" Focusable="False" IsTabStop="False" ClickMode="Press"
+                     IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
+        <ToggleButton.Template>
+         <ControlTemplate TargetType="ToggleButton"><Border Background="Transparent"/></ControlTemplate>
+        </ToggleButton.Template>
+       </ToggleButton>
+       <Grid Margin="11,0,12,0" IsHitTestVisible="False">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+        <ContentPresenter Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                          ContentTemplateSelector="{TemplateBinding ItemTemplateSelector}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+        <Path Grid.Column="1" Data="M 0,0 L 4,4 L 8,0" Stroke="{DynamicResource MutedBrush}" StrokeThickness="1.5"
+              StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" VerticalAlignment="Center"/>
+       </Grid>
+       <Popup x:Name="PART_Popup" Placement="Bottom" AllowsTransparency="True" Focusable="False"
+              IsOpen="{TemplateBinding IsDropDownOpen}" PopupAnimation="Fade">
+        <Border x:Name="DropSurface" CornerRadius="10" Margin="0,4,0,0" Padding="4" Background="{DynamicResource CardBrush}"
+                BorderBrush="{DynamicResource FrameBrush}" BorderThickness="1" MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}"
+                MaxHeight="{TemplateBinding MaxDropDownHeight}">
+         <ScrollViewer Style="{StaticResource PanelScrollViewer}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" CanContentScroll="True">
+          <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained"/>
+         </ScrollViewer>
+        </Border>
+       </Popup>
+      </Grid>
+      <ControlTemplate.Triggers>
+       <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Field" Property="BorderBrush" Value="{DynamicResource HoverBrush}"/></Trigger>
+       <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="Field" Property="BorderBrush" Value="{DynamicResource FocusBrush}"/></Trigger>
+       <Trigger Property="IsDropDownOpen" Value="True"><Setter TargetName="Field" Property="BorderBrush" Value="{DynamicResource FocusBrush}"/></Trigger>
+       <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Field" Property="Opacity" Value="0.5"/></Trigger>
+      </ControlTemplate.Triggers>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+  </Style>
+  <Style x:Key="SettingsCheck" TargetType="CheckBox">
+   <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+   <Setter Property="FontSize" Value="13"/>
+   <Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="CheckBox">
+      <Grid Background="Transparent">
+       <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+       <Border x:Name="CheckPlate" Width="19" Height="19" CornerRadius="5" Background="{DynamicResource ControlBrush}"
+               BorderBrush="{DynamicResource FrameBrush}" BorderThickness="1" VerticalAlignment="Center">
+        <Path x:Name="Tick" Data="M 0,4 L 3,7 L 9,0" Stroke="{DynamicResource MarkBrush}" StrokeThickness="1.8" Stretch="None"
+              StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" VerticalAlignment="Center" HorizontalAlignment="Center" Visibility="Collapsed"/>
+       </Border>
+       <ContentPresenter Grid.Column="1" Margin="9,0,0,0" VerticalAlignment="Center" RecognizesAccessKey="True"/>
+      </Grid>
+      <ControlTemplate.Triggers>
+       <Trigger Property="IsChecked" Value="True">
+        <Setter TargetName="CheckPlate" Property="Background" Value="{DynamicResource AccentBrush}"/>
+        <Setter TargetName="CheckPlate" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+        <Setter TargetName="Tick" Property="Visibility" Value="Visible"/>
+       </Trigger>
+       <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="CheckPlate" Property="BorderBrush" Value="{DynamicResource HoverBrush}"/></Trigger>
+       <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="CheckPlate" Property="BorderBrush" Value="{DynamicResource FocusBrush}"/></Trigger>
+       <Trigger Property="IsEnabled" Value="False"><Setter TargetName="CheckPlate" Property="Opacity" Value="0.5"/></Trigger>
+      </ControlTemplate.Triggers>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+  </Style>
  </Window.Resources>
  <Border x:Name="Surface" CornerRadius="27" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource FrameBrush}" BorderThickness="1" Opacity="0">
   <Border.RenderTransform>
@@ -224,13 +323,13 @@ function Save-Panels {
       <StackPanel Margin="14">
        <TextBlock Text="Настройки" FontSize="19" FontWeight="SemiBold" Margin="0,0,0,9"/>
        <TextBlock Text="Оформление" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,5"/>
-       <ComboBox x:Name="Theme" AutomationProperties.Name="Оформление" Height="28" Margin="0,0,0,8"/>
+       <ComboBox x:Name="Theme" AutomationProperties.Name="Оформление" Style="{StaticResource SettingsCombo}" Margin="0,0,0,12"/>
        <TextBlock Text="Монитор" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,5"/>
-       <ComboBox x:Name="Monitor" AutomationProperties.Name="Монитор" Height="28" Margin="0,0,0,8"/>
+       <ComboBox x:Name="Monitor" AutomationProperties.Name="Монитор" Style="{StaticResource SettingsCombo}" Margin="0,0,0,12"/>
        <TextBlock Text="Край экрана" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,5"/>
-       <ComboBox x:Name="Edge" AutomationProperties.Name="Край экрана" Height="28" Margin="0,0,0,9"/>
+       <ComboBox x:Name="Edge" AutomationProperties.Name="Край экрана" Style="{StaticResource SettingsCombo}" Margin="0,0,0,15"/>
        <CheckBox x:Name="Startup" Content="Запускать при входе в Windows"
-                 Foreground="{DynamicResource TextBrush}" Margin="0,0,0,12"/>
+                 Style="{StaticResource SettingsCheck}" Margin="0,0,0,15"/>
        <Button x:Name="Apply" Content="Применить" HorizontalAlignment="Left" Background="{DynamicResource AccentBrush}" Style="{StaticResource Action}"/>
       </StackPanel>
      </ScrollViewer>
