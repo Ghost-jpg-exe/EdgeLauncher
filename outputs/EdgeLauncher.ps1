@@ -1,5 +1,7 @@
 ﻿param([switch]$EnableStartup)
 
+$appVersion = [version]'1.3.0'
+
 $startupDirectory = [Environment]::GetFolderPath([Environment+SpecialFolder]::Startup)
 $startupShortcut = Join-Path $startupDirectory 'EdgeLauncher.lnk'
 $installedDirectory = Join-Path $env:LOCALAPPDATA 'EdgeLauncher\Startup'
@@ -291,6 +293,29 @@ function Save-Panels {
     </Setter.Value>
    </Setter>
   </Style>
+  <Style x:Key="SearchInput" TargetType="TextBox">
+   <Setter Property="Background" Value="{DynamicResource ControlBrush}"/>
+   <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+   <Setter Property="CaretBrush" Value="{DynamicResource TextBrush}"/>
+   <Setter Property="SelectionBrush" Value="{DynamicResource AccentBrush}"/>
+   <Setter Property="BorderBrush" Value="{DynamicResource PanelBorderBrush}"/>
+   <Setter Property="BorderThickness" Value="1"/>
+   <Setter Property="Padding" Value="32,7,30,7"/>
+   <Setter Property="FontSize" Value="13"/>
+   <Setter Property="VerticalContentAlignment" Value="Center"/>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="TextBox">
+      <Border x:Name="Field" CornerRadius="10" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
+       <ScrollViewer x:Name="PART_ContentHost" Focusable="False" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden"/>
+      </Border>
+      <ControlTemplate.Triggers>
+       <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Field" Property="BorderBrush" Value="{DynamicResource FocusBrush}"/></Trigger>
+      </ControlTemplate.Triggers>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+  </Style>
  </Window.Resources>
  <Border x:Name="Surface" CornerRadius="27" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource FrameBrush}" BorderThickness="1" Opacity="0">
   <Border.RenderTransform>
@@ -302,8 +327,12 @@ function Save-Panels {
   <Grid Margin="18,13,18,15">
    <Grid.RowDefinitions><RowDefinition Height="39"/><RowDefinition Height="46"/><RowDefinition Height="*"/><RowDefinition Height="45"/></Grid.RowDefinitions>
    <DockPanel>
-    <Button x:Name="Settings" DockPanel.Dock="Right" Content="⚙" Width="37" Height="32" Padding="0"
-     FontSize="18" ToolTip="Настройки" AutomationProperties.Name="Настройки" Style="{StaticResource Action}"/>
+    <Grid DockPanel.Dock="Right" Width="37" Height="32">
+     <Button x:Name="Settings" Content="⚙" Width="37" Height="32" Padding="0"
+      FontSize="18" ToolTip="Настройки" AutomationProperties.Name="Настройки" Style="{StaticResource Action}"/>
+     <Border x:Name="UpdateBadge" Width="9" Height="9" CornerRadius="5" Background="{DynamicResource MarkBrush}" BorderBrush="{DynamicResource SurfaceBrush}"
+             BorderThickness="1" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,1,1,0" IsHitTestVisible="False" Visibility="Collapsed"/>
+    </Grid>
     <Border Width="29" Height="29" CornerRadius="9" Background="{DynamicResource AccentBrush}" Margin="0,0,9,0">
      <TextBlock Text="↗" FontSize="17" Foreground="{DynamicResource MarkBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
     </Border>
@@ -314,11 +343,25 @@ function Save-Panels {
    </ScrollViewer>
    <Border Grid.Row="2" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource PanelBorderBrush}" BorderThickness="1" CornerRadius="18">
     <Grid>
-     <ScrollViewer x:Name="Apps" Style="{StaticResource PanelScrollViewer}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" AllowDrop="True" Background="Transparent" Padding="8">
-      <WrapPanel x:Name="Tiles" ItemWidth="132"/>
-     </ScrollViewer>
-     <TextBlock x:Name="Empty" Text="Перетащи сюда ярлык или папку" Foreground="{DynamicResource MutedBrush}" FontSize="14"
-      HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+     <Grid x:Name="Browse">
+      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+      <Grid Margin="13,12,13,3" Height="36">
+       <TextBox x:Name="Search" Style="{StaticResource SearchInput}" AutomationProperties.Name="Поиск по всем разделам"/>
+       <Canvas Width="16" Height="16" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="11,0,0,0" IsHitTestVisible="False">
+        <Ellipse Width="11" Height="11" Canvas.Left="1" Canvas.Top="1" Stroke="{DynamicResource MutedBrush}" StrokeThickness="1.5"/>
+        <Line X1="10" Y1="10" X2="15" Y2="15" Stroke="{DynamicResource MutedBrush}" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+       </Canvas>
+       <TextBlock x:Name="SearchHint" Text="Поиск по всем разделам" Foreground="{DynamicResource MutedBrush}" FontSize="13"
+                  Margin="33,0,33,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+       <Button x:Name="SearchClear" Content="×" Style="{StaticResource Action}" Visibility="Collapsed" Width="25" Height="26"
+               Padding="0" Margin="0,0,5,0" HorizontalAlignment="Right" Background="Transparent" ToolTip="Очистить поиск" AutomationProperties.Name="Очистить поиск"/>
+      </Grid>
+      <ScrollViewer x:Name="Apps" Grid.Row="1" Style="{StaticResource PanelScrollViewer}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" AllowDrop="True" Background="Transparent" Padding="8">
+       <WrapPanel x:Name="Tiles" ItemWidth="132"/>
+      </ScrollViewer>
+      <TextBlock x:Name="Empty" Grid.Row="1" Text="Перетащи сюда ярлык или папку" Foreground="{DynamicResource MutedBrush}" FontSize="14"
+       HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+     </Grid>
      <ScrollViewer x:Name="Options" Style="{StaticResource PanelScrollViewer}" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
       <StackPanel Margin="14">
        <TextBlock Text="Настройки" FontSize="19" FontWeight="SemiBold" Margin="0,0,0,9"/>
@@ -331,6 +374,13 @@ function Save-Panels {
        <CheckBox x:Name="Startup" Content="Запускать при входе в Windows"
                  Style="{StaticResource SettingsCheck}" Margin="0,0,0,15"/>
        <Button x:Name="Apply" Content="Применить" HorizontalAlignment="Left" Background="{DynamicResource AccentBrush}" Style="{StaticResource Action}"/>
+       <Border Height="1" Background="{DynamicResource PanelBorderBrush}" Margin="0,18,0,13"/>
+       <TextBlock Text="Обновления" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,7"/>
+       <TextBlock x:Name="UpdateStatus" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,9"/>
+       <StackPanel Orientation="Horizontal">
+        <Button x:Name="UpdateCheck" Content="Проверить" Style="{StaticResource Action}" Margin="0,0,7,0"/>
+        <Button x:Name="UpdateInstall" Content="Скопировать ссылку" Background="{DynamicResource AccentBrush}" Style="{StaticResource Action}" Visibility="Collapsed"/>
+       </StackPanel>
       </StackPanel>
      </ScrollViewer>
     </Grid>
@@ -351,7 +401,7 @@ $reader = New-Object System.Xml.XmlNodeReader($markup)
 try { $window = [Windows.Markup.XamlReader]::Load($reader) }
 finally { $reader.Dispose() }
 $ui = @{}
-foreach ($name in 'Surface','Slide','Zoom','Settings','Nav','Categories','Apps','Tiles','Empty','Options','Theme','Monitor','Edge','Startup','Apply','Actions','AddShortcut','AddFolder','AddGroup','Exit') {
+foreach ($name in 'Surface','Slide','Zoom','Settings','UpdateBadge','Nav','Categories','Browse','Search','SearchHint','SearchClear','Apps','Tiles','Empty','Options','UpdateStatus','UpdateCheck','UpdateInstall','Theme','Monitor','Edge','Startup','Apply','Actions','AddShortcut','AddFolder','AddGroup','Exit') {
     $ui[$name] = $window.FindName($name)
 }
 $activeGroup = $state.Groups | Select-Object -First 1
@@ -507,69 +557,87 @@ function Get-AppImage($path) {
 }
 function Update-Tiles {
     $ui.Tiles.Children.Clear()
-    foreach ($path in $activeGroup.Paths) {
-        $name = if ([IO.Directory]::Exists($path)) {
-            [IO.DirectoryInfo]::new($path).Name
-        } else {
-            [IO.Path]::GetFileNameWithoutExtension($path)
-        }
-        $tile = New-Object Windows.Controls.Button
-        $tile.Style = $window.Resources['Action']
-        $tile.SetResourceReference([Windows.Controls.Control]::BackgroundProperty, "CardBrush")
-        $tile.Height = 86
-        $tile.Margin = New-Object Windows.Thickness(5)
-        $tile.Padding = New-Object Windows.Thickness(4)
-        $tile.Tag = $path
-        $tile.ToolTip = $name
-        $tile.Add_Click({
-            param($sender, $eventArgs)
-            try {
-                $info = New-Object Diagnostics.ProcessStartInfo
-                $info.FileName = $sender.Tag
-                $info.UseShellExecute = $true
-                [Diagnostics.Process]::Start($info) | Out-Null
-                Close-Launcher
+    $query = $ui.Search.Text.Trim()
+    $searching = $query.Length -gt 0
+    $groups = if ($searching) { @($state.Groups) } else { @($activeGroup) }
+    foreach ($group in $groups) {
+        foreach ($path in $group.Paths) {
+            $name = if ([IO.Directory]::Exists($path)) {
+                [IO.DirectoryInfo]::new($path).Name
+            } else {
+                [IO.Path]::GetFileNameWithoutExtension($path)
             }
-            catch {
-                $script:dialogOpen = $true
-                try { [Windows.MessageBox]::Show($window, "Не удалось открыть: $($sender.Tag)", 'EdgeLauncher') | Out-Null }
-                finally { $script:dialogOpen = $false }
+            if ($searching -and $name.IndexOf($query, [StringComparison]::OrdinalIgnoreCase) -lt 0 -and $group.Name.IndexOf($query, [StringComparison]::OrdinalIgnoreCase) -lt 0) { continue }
+            $tile = New-Object Windows.Controls.Button
+            $tile.Style = $window.Resources['Action']
+            $tile.SetResourceReference([Windows.Controls.Control]::BackgroundProperty, "CardBrush")
+            $tile.Height = if ($searching) { 106 } else { 86 }
+            $tile.Margin = New-Object Windows.Thickness(5)
+            $tile.Padding = New-Object Windows.Thickness(4)
+            $tile.Tag = $path
+            $tile.ToolTip = if ($searching) { "$name · $($group.Name)" } else { $name }
+            $tile.Add_Click({
+                param($sender, $eventArgs)
+                try {
+                    $info = New-Object Diagnostics.ProcessStartInfo
+                    $info.FileName = $sender.Tag
+                    $info.UseShellExecute = $true
+                    [Diagnostics.Process]::Start($info) | Out-Null
+                    Close-Launcher
+                }
+                catch {
+                    $script:dialogOpen = $true
+                    try { [Windows.MessageBox]::Show($window, "Не удалось открыть: $($sender.Tag)", 'EdgeLauncher') | Out-Null }
+                    finally { $script:dialogOpen = $false }
+                }
+            })
+            $content = New-Object Windows.Controls.StackPanel
+            $image = New-Object Windows.Controls.Image
+            $image.Width = 36
+            $image.Height = 36
+            $image.Source = Get-AppImage $path
+            $content.Children.Add($image) | Out-Null
+            $label = New-Object Windows.Controls.TextBlock
+            $label.Text = $name
+            $label.Width = 107
+            $label.TextAlignment = 'Center'
+            $label.TextTrimming = 'CharacterEllipsis'
+            $label.Margin = New-Object Windows.Thickness(0,7,0,0)
+            $content.Children.Add($label) | Out-Null
+            if ($searching) {
+                $groupLabel = New-Object Windows.Controls.TextBlock
+                $groupLabel.Text = $group.Name
+                $groupLabel.Width = 107
+                $groupLabel.FontSize = 11
+                $groupLabel.TextAlignment = 'Center'
+                $groupLabel.TextTrimming = 'CharacterEllipsis'
+                $groupLabel.SetResourceReference([Windows.Controls.TextBlock]::ForegroundProperty, 'MutedBrush')
+                $content.Children.Add($groupLabel) | Out-Null
             }
-        })
-        $content = New-Object Windows.Controls.StackPanel
-        $image = New-Object Windows.Controls.Image
-        $image.Width = 36
-        $image.Height = 36
-        $image.Source = Get-AppImage $path
-        $content.Children.Add($image) | Out-Null
-        $label = New-Object Windows.Controls.TextBlock
-        $label.Text = $name
-        $label.Width = 107
-        $label.TextAlignment = 'Center'
-        $label.TextTrimming = 'CharacterEllipsis'
-        $label.Margin = New-Object Windows.Thickness(0,7,0,0)
-        $content.Children.Add($label) | Out-Null
-        $tile.Content = $content
-        [Windows.Automation.AutomationProperties]::SetName($tile, $name)
+            $tile.Content = $content
+            [Windows.Automation.AutomationProperties]::SetName($tile, $name)
 
-        $context = New-Object Windows.Controls.ContextMenu
-        $remove = New-Object Windows.Controls.MenuItem
-        $remove.Header = 'Убрать из панели'
-        $remove.Tag = $path
-        $remove.Add_Click({
-            param($sender, $eventArgs)
-            $previous = @($activeGroup.Paths)
-            $activeGroup.Paths = @($previous | Where-Object { $_ -ne $sender.Tag })
-            if (!(Save-Panels)) { $activeGroup.Paths = $previous }
-            else { $iconCache.Remove($sender.Tag) }
-            Update-Tiles
-        })
-        $context.Items.Add($remove) | Out-Null
-        $context.Add_Opened({ $script:menuOpen = $true })
-        $context.Add_Closed({ $script:menuOpen = $false })
-        $tile.ContextMenu = $context
-        $ui.Tiles.Children.Add($tile) | Out-Null
+            $context = New-Object Windows.Controls.ContextMenu
+            $remove = New-Object Windows.Controls.MenuItem
+            $remove.Header = 'Убрать из панели'
+            $remove.Tag = @{ Path = $path; Group = $group }
+            $remove.Add_Click({
+                param($sender, $eventArgs)
+                $owner = $sender.Tag.Group
+                $previous = @($owner.Paths)
+                $owner.Paths = @($previous | Where-Object { $_ -ne $sender.Tag.Path })
+                if (!(Save-Panels)) { $owner.Paths = $previous }
+                else { $iconCache.Remove($sender.Tag.Path) }
+                Update-Tiles
+            })
+            $context.Items.Add($remove) | Out-Null
+            $context.Add_Opened({ $script:menuOpen = $true })
+            $context.Add_Closed({ $script:menuOpen = $false })
+            $tile.ContextMenu = $context
+            $ui.Tiles.Children.Add($tile) | Out-Null
+        }
     }
+    $ui.Empty.Text = if ($searching) { 'Ничего не найдено' } else { 'Перетащи сюда ярлык или папку' }
     $ui.Empty.Visibility = if ($ui.Tiles.Children.Count) { 'Collapsed' } else { 'Visible' }
 }
 
@@ -581,9 +649,9 @@ function Select-Group($group) {
     }
     $ui.Settings.SetResourceReference([Windows.Controls.Control]::BackgroundProperty, "ControlBrush")
     $ui.Options.Visibility = 'Collapsed'
-    $ui.Apps.Visibility = 'Visible'
+    $ui.Browse.Visibility = 'Visible'
     $ui.Actions.Visibility = 'Visible'
-    Update-Tiles
+    if ($ui.Search.Text.Length) { $ui.Search.Clear() } else { Update-Tiles }
     $ui.Apps.ScrollToTop()
 }
 
@@ -770,6 +838,14 @@ function Add-Paths($paths) {
 
 foreach ($group in $state.Groups) { Add-Category $group }
 Select-Group $activeGroup
+$ui.Search.Add_TextChanged({
+    $hasQuery = $ui.Search.Text.Length -gt 0
+    $ui.SearchHint.Visibility = if ($hasQuery) { 'Collapsed' } else { 'Visible' }
+    $ui.SearchClear.Visibility = if ($hasQuery) { 'Visible' } else { 'Collapsed' }
+    Update-Tiles
+    $ui.Apps.ScrollToTop()
+})
+$ui.SearchClear.Add_Click({ $ui.Search.Clear(); $ui.Search.Focus() | Out-Null })
 $ui.Nav.Add_PreviewMouseWheel({
     param($sender, $eventArgs)
     if ($sender.ScrollableWidth -gt 0) {
@@ -875,6 +951,111 @@ foreach ($key in $themeKeys) { $ui.Theme.Items.Add($themes[$key].Name) | Out-Nul
 $edgeLabels = [ordered]@{ Left = 'Слева'; Right = 'Справа'; Top = 'Сверху'; Bottom = 'Снизу' }
 $edgeKeys = @($edgeLabels.Keys)
 foreach ($key in $edgeKeys) { $ui.Edge.Items.Add($edgeLabels[$key]) | Out-Null }
+
+# Check public release metadata asynchronously; never run code returned by the service.
+Add-Type -ReferencedAssemblies 'System.Web.Extensions.dll' -TypeDefinition @"
+using System;
+using System.Collections.Generic;
+using System.Net;
+using System.Threading.Tasks;
+using System.Web.Script.Serialization;
+
+public sealed class EdgeLauncherRelease
+{
+    public string Version { get; set; }
+    public bool HasInstaller { get; set; }
+}
+
+public static class EdgeLauncherReleaseCheck
+{
+    private sealed class ReleaseClient : WebClient
+    {
+        protected override WebRequest GetWebRequest(Uri address)
+        {
+            WebRequest request = base.GetWebRequest(address);
+            request.Timeout = 20000;
+            return request;
+        }
+    }
+    public static Task<EdgeLauncherRelease> Check()
+    {
+        return Task.Factory.StartNew(() => {
+            ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
+            using (var client = new ReleaseClient())
+            {
+                client.Headers[HttpRequestHeader.UserAgent] = "EdgeLauncher";
+                client.Headers[HttpRequestHeader.Accept] = "application/vnd.github+json";
+                var json = client.DownloadString("https://api.github.com/repos/Ghost-jpg-exe/EdgeLauncher/releases/latest");
+                var release = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(json);
+                string tag = (string)release["tag_name"];
+                Version version;
+                if ((bool)release["draft"] || (bool)release["prerelease"] || !tag.StartsWith("v") || !Version.TryParse(tag.Substring(1), out version) || version.Build < 0 || version.Revision >= 0)
+                    throw new InvalidOperationException("Invalid release version.");
+                bool installer = false;
+                foreach (var item in (System.Collections.ArrayList)release["assets"])
+                {
+                    var asset = (Dictionary<string, object>)item;
+                    if ((string)asset["name"] == "EdgeLauncherSetup.exe" && (string)asset["state"] == "uploaded") installer = true;
+                }
+                return new EdgeLauncherRelease { Version = version.ToString(), HasInstaller = installer };
+            }
+        });
+    }
+}
+"@
+$updateTask = $null
+$updateVersion = $null
+$lastUpdateCheck = [DateTime]::MinValue
+$ui.UpdateStatus.Text = "Текущая версия $appVersion"
+
+function Start-UpdateCheck {
+    if ($script:updateTask) { return }
+    $script:lastUpdateCheck = [DateTime]::UtcNow
+    $script:updateVersion = $null
+    $ui.UpdateInstall.Visibility = 'Collapsed'
+    $ui.UpdateBadge.Visibility = 'Collapsed'
+    $ui.Settings.ToolTip = 'Настройки'
+    $ui.UpdateStatus.Text = "Версия $appVersion · проверяем обновления…"
+    $ui.UpdateCheck.IsEnabled = $false
+    $script:updateTask = [EdgeLauncherReleaseCheck]::Check()
+}
+
+function Complete-UpdateCheck {
+    if (!$script:updateTask -or !$script:updateTask.IsCompleted) { return }
+    $task = $script:updateTask
+    $script:updateTask = $null
+    try {
+        $result = $task.GetAwaiter().GetResult()
+        $version = [version]$result.Version
+        if ($version -le $appVersion) { $ui.UpdateStatus.Text = "Версия $appVersion · актуальная версия" }
+        elseif ($result.HasInstaller) {
+            $script:updateVersion = $version
+            $ui.UpdateStatus.Text = "Версия $appVersion · доступна v$version"
+            $ui.UpdateInstall.Visibility = 'Visible'
+            $ui.UpdateBadge.Visibility = 'Visible'
+            $ui.Settings.ToolTip = "Настройки · доступно обновление v$version"
+        }
+        else { $ui.UpdateStatus.Text = "Доступна v$version, установщик пока отсутствует." }
+    }
+    catch { $ui.UpdateStatus.Text = "Версия $appVersion · не удалось проверить обновления. Попробуй ещё раз." }
+    finally { $ui.UpdateCheck.IsEnabled = $true }
+}
+
+$ui.UpdateCheck.Add_Click({ Start-UpdateCheck })
+$ui.UpdateInstall.Add_Click({
+    if (!$script:updateVersion) { return }
+    try {
+        [Windows.Clipboard]::SetText("https://github.com/Ghost-jpg-exe/EdgeLauncher/releases/tag/v$($script:updateVersion)")
+        $ui.UpdateStatus.Text = "Доступна v$($script:updateVersion) · ссылка на релиз скопирована"
+    }
+    catch { $ui.UpdateStatus.Text = 'Не удалось скопировать ссылку.' }
+})
+$updateTimer = New-Object Windows.Threading.DispatcherTimer
+$updateTimer.Interval = [TimeSpan]::FromMilliseconds(250)
+$updateTimer.Add_Tick({
+    Complete-UpdateCheck
+    if (!$script:updateTask -and !$script:updateVersion -and [DateTime]::UtcNow -gt $script:lastUpdateCheck.AddDays(1)) { Start-UpdateCheck }
+})
 $ui.Settings.Add_Click({
     $script:displays = @([Windows.Forms.Screen]::AllScreens)
     $selected = Get-LauncherScreen
@@ -891,7 +1072,7 @@ $ui.Settings.Add_Click({
     $ui.Edge.SelectedIndex = [Math]::Max(0, [Array]::IndexOf($edgeKeys, $state.Edge))
     $ui.Settings.SetResourceReference([Windows.Controls.Control]::BackgroundProperty, "AccentBrush")
     $ui.Options.Visibility = 'Visible'
-    $ui.Apps.Visibility = 'Collapsed'
+    $ui.Browse.Visibility = 'Collapsed'
     $ui.Empty.Visibility = 'Collapsed'
     $ui.Actions.Visibility = 'Collapsed'
 })
@@ -930,6 +1111,11 @@ $ui.Apply.Add_Click({
 $ui.Exit.Add_Click({ Close-Launcher "Exiting" })
 $window.Add_PreviewKeyDown({
     param($sender, $eventArgs)
+    if ($eventArgs.Key -eq 'Escape' -and $ui.Browse.Visibility -eq 'Visible' -and $ui.Search.Text.Length -gt 0) {
+        $ui.Search.Clear()
+        $eventArgs.Handled = $true
+        return
+    }
     if ($eventArgs.Key -eq 'Escape' -and !$menuOpen) {
         Close-Launcher
         $eventArgs.Handled = $true
@@ -1138,10 +1324,13 @@ $tray.Add_DoubleClick({
 $window.Add_Closed({ [Windows.Threading.Dispatcher]::CurrentDispatcher.BeginInvokeShutdown('Normal') })
 try {
     $timer.Start()
+    $updateTimer.Start()
+    Start-UpdateCheck
     [Windows.Threading.Dispatcher]::Run()
 }
 finally {
     $timer.Stop()
+    $updateTimer.Stop()
     $tray.Dispose()
     $trayMenu.Dispose()
     $instance.ReleaseMutex()

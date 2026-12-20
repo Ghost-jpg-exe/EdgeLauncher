@@ -13,9 +13,9 @@ using Microsoft.Win32;
 [assembly: AssemblyTitle("EdgeLauncher Setup")]
 [assembly: AssemblyProduct("EdgeLauncher")]
 [assembly: AssemblyDescription("EdgeLauncher installer for Windows")]
-[assembly: AssemblyVersion("1.2.0.0")]
-[assembly: AssemblyFileVersion("1.2.0.0")]
-[assembly: AssemblyInformationalVersion("1.2.0")]
+[assembly: AssemblyVersion("1.3.0.0")]
+[assembly: AssemblyFileVersion("1.3.0.0")]
+[assembly: AssemblyInformationalVersion("1.3.0")]
 
 internal static class Installer
 {
@@ -147,7 +147,7 @@ internal static class Installer
     {
         string path = Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe");
         if (!File.Exists(path)) throw new InvalidOperationException("В Windows отсутствует системный Windows PowerShell. Восстанови компоненты Windows и повтори установку.");
-        string arguments = "-NoProfile -NonInteractive -STA -Command \"$ErrorActionPreference='Stop'; if ($PSVersionTable.PSVersion -lt [version]'5.1') { exit 2 }; Add-Type -AssemblyName PresentationFramework,PresentationCore,WindowsBase,System.Windows.Forms,System.Drawing; exit 0\"";
+        string arguments = "-NoProfile -NonInteractive -STA -Command \"$ErrorActionPreference='Stop'; if ($PSVersionTable.PSVersion -lt [version]'5.1') { exit 2 }; Add-Type -AssemblyName PresentationFramework,PresentationCore,WindowsBase,System.Windows.Forms,System.Drawing,System.Web.Extensions; exit 0\"";
         using (Process probe = Process.Start(new ProcessStartInfo(path, arguments) { UseShellExecute = false, CreateNoWindow = true }))
         {
             if (!probe.WaitForExit(30000)) { probe.Kill(); throw new InvalidOperationException("Проверка Windows PowerShell не завершилась. Повтори установку."); }
