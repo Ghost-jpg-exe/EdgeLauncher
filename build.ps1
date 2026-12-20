@@ -24,9 +24,10 @@ if (!(Test-Path -LiteralPath $compiler)) { $compiler = Join-Path $env:WINDIR 'Mi
 $launcherExe = Join-Path $output 'EdgeLauncher.exe'
 $launcherScript = Join-Path $output 'EdgeLauncher.ps1'
 $setupExe = Join-Path $output 'EdgeLauncherSetup.exe'
-& $compiler /nologo /target:winexe /codepage:65001 /reference:System.Windows.Forms.dll "/out:$launcherExe" $launcher
+$icon = Join-Path $root 'assets\EdgeLauncher.ico'
+& $compiler /nologo /target:winexe /codepage:65001 /reference:System.Windows.Forms.dll "/win32icon:$icon" "/out:$launcherExe" $launcher
 if ($LASTEXITCODE -ne 0) { throw 'Launcher compilation failed.' }
-& $compiler /nologo /target:winexe /codepage:65001 /reference:System.Windows.Forms.dll /reference:System.Management.dll /reference:Microsoft.CSharp.dll "/win32manifest:$manifest" "/resource:$launcherExe,EdgeLauncher.exe" "/resource:$launcherScript,EdgeLauncher.ps1" "/resource:$FrameworkInstaller,DotNet48.exe" "/out:$setupExe" $installer
+& $compiler /nologo /target:winexe /codepage:65001 /reference:System.Windows.Forms.dll /reference:System.Management.dll /reference:Microsoft.CSharp.dll "/win32icon:$icon" "/win32manifest:$manifest" "/resource:$launcherExe,EdgeLauncher.exe" "/resource:$launcherScript,EdgeLauncher.ps1" "/resource:$FrameworkInstaller,DotNet48.exe" "/out:$setupExe" $installer
 if ($LASTEXITCODE -ne 0) { throw 'Installer compilation failed.' }
 if ((Get-Item -LiteralPath $launcherExe).VersionInfo.ProductVersion -ne (Get-Item -LiteralPath $setupExe).VersionInfo.ProductVersion) { throw 'Launcher and installer versions do not match.' }
 $embeddedVersion = [regex]::Match([IO.File]::ReadAllText($launcherScript), '(?m)^\$appVersion = \[version\]''([^'']+)''').Groups[1].Value

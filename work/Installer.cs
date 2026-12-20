@@ -13,9 +13,9 @@ using Microsoft.Win32;
 [assembly: AssemblyTitle("EdgeLauncher Setup")]
 [assembly: AssemblyProduct("EdgeLauncher")]
 [assembly: AssemblyDescription("EdgeLauncher installer for Windows")]
-[assembly: AssemblyVersion("1.3.0.0")]
-[assembly: AssemblyFileVersion("1.3.0.0")]
-[assembly: AssemblyInformationalVersion("1.3.0")]
+[assembly: AssemblyVersion("1.4.0.0")]
+[assembly: AssemblyFileVersion("1.4.0.0")]
+[assembly: AssemblyInformationalVersion("1.4.0")]
 
 internal static class Installer
 {
@@ -88,6 +88,8 @@ internal static class Installer
                         InstallFiles();
                         CreateShortcut(MenuShortcut, LauncherPath);
                         RegisterUninstaller();
+                        RefreshShellIcon(LauncherPath);
+                        RefreshShellIcon(MenuShortcut);
                     }
                     finally { app.ReleaseMutex(); }
                 }
@@ -280,7 +282,16 @@ internal static class Installer
         shortcut.TargetPath = target;
         shortcut.WorkingDirectory = AppDirectory;
         shortcut.Description = "EdgeLauncher";
+        shortcut.IconLocation = target + ",0";
         shortcut.Save();
+    }
+
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+    private static extern void SHChangeNotify(uint eventId, uint flags, string item, IntPtr reserved);
+
+    private static void RefreshShellIcon(string path)
+    {
+        SHChangeNotify(0x00002000, 0x0005, path, IntPtr.Zero);
     }
 
     private static void RemoveShortcut(string path)

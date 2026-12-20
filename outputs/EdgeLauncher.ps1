@@ -1,6 +1,6 @@
 ﻿param([switch]$EnableStartup)
 
-$appVersion = [version]'1.3.0'
+$appVersion = [version]'1.4.0'
 
 $startupDirectory = [Environment]::GetFolderPath([Environment+SpecialFolder]::Startup)
 $startupShortcut = Join-Path $startupDirectory 'EdgeLauncher.lnk'
@@ -39,7 +39,7 @@ function Set-LauncherStartup([bool]$enabled) {
     $shell = New-Object -ComObject WScript.Shell -ErrorAction Stop
     if ([IO.File]::Exists($startupShortcut)) {
         $existing = $shell.CreateShortcut($startupShortcut)
-        if ($existing.TargetPath -eq $installedLauncher -and !$existing.Arguments -and $existing.WorkingDirectory -eq $installedDirectory) { return }
+        if ($existing.TargetPath -eq $installedLauncher -and !$existing.Arguments -and $existing.WorkingDirectory -eq $installedDirectory -and $existing.IconLocation -eq "$installedLauncher,0") { return }
     }
 
     [IO.Directory]::CreateDirectory($startupDirectory) | Out-Null
@@ -49,6 +49,7 @@ function Set-LauncherStartup([bool]$enabled) {
         $shortcut.TargetPath = $installedLauncher
         $shortcut.WorkingDirectory = $installedDirectory
         $shortcut.Description = 'EdgeLauncher'
+        $shortcut.IconLocation = "$installedLauncher,0"
         $shortcut.Save()
         if ([IO.File]::Exists($startupShortcut)) {
             [IO.File]::Replace($temp, $startupShortcut, [NullString]::Value)
@@ -559,7 +560,7 @@ function Update-Tiles {
     $ui.Tiles.Children.Clear()
     $query = $ui.Search.Text.Trim()
     $searching = $query.Length -gt 0
-    $groups = if ($searching) { @($state.Groups) } else { @($activeGroup) }
+    $groups = if ($searching) { @($state.Groups) } elseif ($activeGroup) { @($activeGroup) } else { @() }
     foreach ($group in $groups) {
         foreach ($path in $group.Paths) {
             $name = if ([IO.Directory]::Exists($path)) {
@@ -637,12 +638,16 @@ function Update-Tiles {
             $ui.Tiles.Children.Add($tile) | Out-Null
         }
     }
-    $ui.Empty.Text = if ($searching) { 'Ничего не найдено' } else { 'Перетащи сюда ярлык или папку' }
+    $ui.Empty.Text = if (!$activeGroup) { 'Создай раздел, чтобы добавить ярлыки' } elseif ($searching) { 'Ничего не найдено' } else { 'Перетащи сюда ярлык или папку' }
     $ui.Empty.Visibility = if ($ui.Tiles.Children.Count) { 'Collapsed' } else { 'Visible' }
 }
 
 function Select-Group($group) {
     $script:activeGroup = $group
+    $hasGroup = $null -ne $group
+    $ui.AddShortcut.IsEnabled = $hasGroup
+    $ui.AddFolder.IsEnabled = $hasGroup
+    $ui.Search.IsEnabled = $hasGroup
     foreach ($button in $ui.Categories.Children) {
         $brushKey = if ([object]::ReferenceEquals($button.Tag, $group)) { "AccentBrush" } else { "ControlBrush" }
         $button.SetResourceReference([Windows.Controls.Control]::BackgroundProperty, $brushKey)
@@ -749,6 +754,26 @@ function Update-CategoryDrag([Windows.Point]$point) {
     Set-CategoryDropMarker (Get-CategoryInsertionIndex $inStrip.X)
 }
 
+function Remove-Category($button) {
+    $children = $ui.Categories.Children
+    $index = $children.IndexOf($button)
+    if ($index -lt 0 -or $index -ge $state.Groups.Count -or ![object]::ReferenceEquals($state.Groups[$index], $button.Tag)) { return }
+    $previous = $state.Groups
+    $groups = [Collections.Generic.List[object]]::new([object[]]$previous)
+    $groups.RemoveAt($index)
+    $state.Groups = $groups.ToArray()
+    if (!(Save-Panels)) {
+        $state.Groups = $previous
+        return
+    }
+    $children.RemoveAt($index)
+    if ([object]::ReferenceEquals($activeGroup, $button.Tag)) {
+        $next = if ($groups.Count) { $groups[[Math]::Min($index, $groups.Count - 1)] } else { $null }
+        Select-Group $next
+    }
+    else { Update-Tiles }
+}
+
 function Add-Category($group) {
     $button = New-Object Windows.Controls.Button
     $button.Style = $window.Resources['Action']
@@ -809,6 +834,22 @@ function Add-Category($group) {
     })
     $context.Items.Add($left) | Out-Null
     $context.Items.Add($right) | Out-Null
+    $context.Items.Add((New-Object Windows.Controls.Separator)) | Out-Null
+    $delete = New-Object Windows.Controls.MenuItem
+    $delete.Header = 'Удалить раздел'
+    $delete.Tag = $button
+    $delete.Add_Click({
+        param($sender, $eventArgs)
+        $target = $sender.Tag
+        $script:dialogOpen = $true
+        try {
+            $message = "Удалить раздел «$($target.Tag.Name)» и его карточки из панели? Файлы и папки останутся на компьютере."
+            $answer = [Windows.MessageBox]::Show($window, $message, 'EdgeLauncher', 'YesNo', 'Question', 'No')
+            if ($answer -eq 'Yes') { Remove-Category $target }
+        }
+        finally { $script:dialogOpen = $false }
+    })
+    $context.Items.Add($delete) | Out-Null
     $context.Add_Opened({
         param($sender, $eventArgs)
         $script:menuOpen = $true
@@ -1299,7 +1340,9 @@ $timer.Add_Tick({
 })
 
 $tray = New-Object Windows.Forms.NotifyIcon
-$tray.Icon = [Drawing.SystemIcons]::Application
+$launcherIcon = $null
+try { $launcherIcon = [Drawing.Icon]::ExtractAssociatedIcon((Join-Path $PSScriptRoot 'EdgeLauncher.exe')) } catch { }
+$tray.Icon = if ($launcherIcon) { $launcherIcon } else { [Drawing.SystemIcons]::Application }
 $tray.Text = 'EdgeLauncher'
 $tray.Visible = $true
 $trayMenu = New-Object Windows.Forms.ContextMenuStrip
@@ -1332,6 +1375,7 @@ finally {
     $timer.Stop()
     $updateTimer.Stop()
     $tray.Dispose()
+    if ($launcherIcon) { $launcherIcon.Dispose() }
     $trayMenu.Dispose()
     $instance.ReleaseMutex()
     $instance.Dispose()

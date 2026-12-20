@@ -1,5 +1,19 @@
 # История изменений EdgeLauncher
 
+## v1.4.0
+
+### Русский
+
+- Добавлено удаление разделов через контекстное меню вкладки с подтверждением. Файлы и папки остаются на компьютере.
+- Поддерживается удаление всех разделов и создание нового раздела после этого.
+- EdgeLauncher получил собственную иконку приложения, установщика, ярлыков и системного трея.
+
+### English
+
+- Added category removal through the tab context menu with confirmation. Files and folders remain on the computer.
+- All categories can now be removed, and new categories can be created afterward.
+- EdgeLauncher now has a custom icon for the application, installer, shortcuts, and system tray.
+
 ## v1.3.0
 
 - Поиск по приложениям, играм, папкам и названиям всех разделов.
