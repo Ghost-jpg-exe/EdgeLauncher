@@ -7,9 +7,9 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("EdgeLauncher")]
 [assembly: AssemblyProduct("EdgeLauncher")]
 [assembly: AssemblyDescription("EdgeLauncher for Windows")]
-[assembly: AssemblyVersion("1.4.0.0")]
-[assembly: AssemblyFileVersion("1.4.0.0")]
-[assembly: AssemblyInformationalVersion("1.4.0")]
+[assembly: AssemblyVersion("1.4.1.0")]
+[assembly: AssemblyFileVersion("1.4.1.0")]
+[assembly: AssemblyInformationalVersion("1.4.1")]
 
 internal static class Launcher
 {

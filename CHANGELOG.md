@@ -1,14 +1,28 @@
 # История изменений EdgeLauncher
 
+## v1.4.1
+
+**RU**
+
+- Контекстные меню разделов и карточек оформлены в цветах выбранной темы, со скруглениями и подсветкой пунктов.
+- Подтверждение удаления раздела заменено собственным диалогом с кнопками «Отмена» и «Удалить».
+- Описания релизов используют компактные обозначения RU и EN.
+
+**EN**
+
+- Category and card context menus now match the selected theme, with rounded corners and highlighted menu items.
+- Category removal uses a custom confirmation dialog with Cancel and Delete buttons.
+- Release notes use compact RU and EN labels.
+
 ## v1.4.0
 
-### Русский
+**RU**
 
 - Добавлено удаление разделов через контекстное меню вкладки с подтверждением. Файлы и папки остаются на компьютере.
 - Поддерживается удаление всех разделов и создание нового раздела после этого.
 - EdgeLauncher получил собственную иконку приложения, установщика, ярлыков и системного трея.
 
-### English
+**EN**
 
 - Added category removal through the tab context menu with confirmation. Files and folders remain on the computer.
 - All categories can now be removed, and new categories can be created afterward.

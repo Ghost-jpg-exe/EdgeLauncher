@@ -1,6 +1,6 @@
 ﻿param([switch]$EnableStartup)
 
-$appVersion = [version]'1.4.0'
+$appVersion = [version]'1.4.1'
 
 $startupDirectory = [Environment]::GetFolderPath([Environment+SpecialFolder]::Startup)
 $startupShortcut = Join-Path $startupDirectory 'EdgeLauncher.lnk'
@@ -317,6 +317,53 @@ function Save-Panels {
     </Setter.Value>
    </Setter>
   </Style>
+  <Style x:Key="PanelMenu" TargetType="ContextMenu">
+   <Setter Property="Background" Value="{DynamicResource CardBrush}"/>
+   <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+   <Setter Property="BorderBrush" Value="{DynamicResource FrameBrush}"/>
+   <Setter Property="BorderThickness" Value="1"/>
+   <Setter Property="FontFamily" Value="Segoe UI"/>
+   <Setter Property="FontSize" Value="13"/>
+   <Setter Property="MinWidth" Value="190"/>
+   <Setter Property="Padding" Value="5"/>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="ContextMenu">
+      <Border x:Name="MenuPlate" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="11" Padding="{TemplateBinding Padding}">
+       <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle"/>
+      </Border>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+  </Style>
+  <Style x:Key="PanelMenuItem" TargetType="MenuItem">
+   <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+   <Setter Property="Background" Value="Transparent"/>
+   <Setter Property="Padding" Value="11,7"/>
+   <Setter Property="MinHeight" Value="32"/>
+   <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+   <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+   <Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="MenuItem">
+      <Border x:Name="MenuRow" CornerRadius="7" Margin="1" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+       <ContentPresenter ContentSource="Header" RecognizesAccessKey="True" VerticalAlignment="Center" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"/>
+      </Border>
+      <ControlTemplate.Triggers>
+       <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="MenuRow" Property="Background" Value="{DynamicResource AccentBrush}"/></Trigger>
+       <Trigger Property="IsEnabled" Value="False"><Setter TargetName="MenuRow" Property="Opacity" Value="0.45"/></Trigger>
+      </ControlTemplate.Triggers>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+  </Style>
+  <Style x:Key="PanelMenuSeparator" TargetType="Separator">
+   <Setter Property="Margin" Value="6,4"/>
+   <Setter Property="Template">
+    <Setter.Value><ControlTemplate TargetType="Separator"><Border Height="1" Background="{DynamicResource PanelBorderBrush}"/></ControlTemplate></Setter.Value>
+   </Setter>
+  </Style>
  </Window.Resources>
  <Border x:Name="Surface" CornerRadius="27" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource FrameBrush}" BorderThickness="1" Opacity="0">
   <Border.RenderTransform>
@@ -556,6 +603,27 @@ function Get-AppImage($path) {
         if ($icon -ne [IntPtr]::Zero) { [EdgeLauncherIcons]::DestroyIcon($icon) | Out-Null }
     }
 }
+function Set-PanelMenuTheme($menu) {
+    foreach ($key in 'TextBrush','FrameBrush','CardBrush','AccentBrush','PanelBorderBrush') {
+        $menu.Resources[$key] = $window.Resources[$key]
+    }
+}
+
+function Initialize-PanelMenu($menu) {
+    $menu.Style = $window.Resources['PanelMenu']
+    foreach ($item in $menu.Items) {
+        $key = if ($item -is [Windows.Controls.Separator]) { 'PanelMenuSeparator' } else { 'PanelMenuItem' }
+        $item.Style = $window.Resources[$key]
+    }
+    Set-PanelMenuTheme $menu
+    $menu.Add_Opened({
+        param($sender, $eventArgs)
+        Set-PanelMenuTheme $sender
+        $script:menuOpen = $true
+    })
+    $menu.Add_Closed({ $script:menuOpen = $false })
+}
+
 function Update-Tiles {
     $ui.Tiles.Children.Clear()
     $query = $ui.Search.Text.Trim()
@@ -632,8 +700,7 @@ function Update-Tiles {
                 Update-Tiles
             })
             $context.Items.Add($remove) | Out-Null
-            $context.Add_Opened({ $script:menuOpen = $true })
-            $context.Add_Closed({ $script:menuOpen = $false })
+            Initialize-PanelMenu $context
             $tile.ContextMenu = $context
             $ui.Tiles.Children.Add($tile) | Out-Null
         }
@@ -754,6 +821,56 @@ function Update-CategoryDrag([Windows.Point]$point) {
     Set-CategoryDropMarker (Get-CategoryInsertionIndex $inStrip.X)
 }
 
+function Show-CategoryRemovalDialog($group) {
+    [xml]$dialogMarkup = @"
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Удаление раздела"
+        Width="372" SizeToContent="Height" WindowStyle="None" ResizeMode="NoResize" AllowsTransparency="True"
+        Background="Transparent" ShowInTaskbar="False" Topmost="True" WindowStartupLocation="CenterOwner"
+        FontFamily="Segoe UI" Foreground="{DynamicResource TextBrush}" UseLayoutRounding="True">
+ <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource FrameBrush}" BorderThickness="1" CornerRadius="19" Padding="20">
+  <StackPanel>
+   <DockPanel Margin="0,0,0,13" LastChildFill="True">
+    <Border DockPanel.Dock="Left" Width="33" Height="33" CornerRadius="11" Background="{DynamicResource AccentBrush}" Margin="0,0,12,0">
+     <TextBlock Text="!" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource MarkBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+    </Border>
+    <TextBlock Text="Удалить раздел?" FontSize="19" FontWeight="SemiBold" VerticalAlignment="Center"/>
+   </DockPanel>
+   <TextBlock x:Name="Message" TextWrapping="Wrap" FontSize="14" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,6"/>
+   <TextBlock Text="Файлы и папки сохранятся на компьютере." TextWrapping="Wrap" FontSize="13" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,19"/>
+   <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+    <Button x:Name="CancelButton" Content="Отмена" IsDefault="True" IsCancel="True" MinWidth="94" Style="{DynamicResource Action}" Margin="0,0,8,0"/>
+    <Button x:Name="DeleteButton" Content="Удалить" MinWidth="94" Background="{DynamicResource AccentBrush}" Style="{DynamicResource Action}"/>
+   </StackPanel>
+  </StackPanel>
+ </Border>
+</Window>
+"@
+    $reader = New-Object System.Xml.XmlNodeReader($dialogMarkup)
+    try { $dialog = [Windows.Markup.XamlReader]::Load($reader) }
+    finally { $reader.Dispose() }
+    foreach ($key in 'Action','TextBrush','MutedBrush','CardBrush','FrameBrush','ControlBrush','AccentBrush','MarkBrush','HoverBrush','FocusBrush') {
+        $dialog.Resources[$key] = $window.Resources[$key]
+    }
+    $dialog.Owner = $window
+    $dialog.FindName('Message').Text = "Раздел «$($group.Name)» и его карточки будут удалены из панели."
+    $dialog.FindName('CancelButton').Add_Click({
+        param($sender, $eventArgs)
+        $owner = [Windows.Window]::GetWindow($sender)
+        $owner.DialogResult = $false
+    })
+    $dialog.FindName('DeleteButton').Add_Click({
+        param($sender, $eventArgs)
+        $owner = [Windows.Window]::GetWindow($sender)
+        $owner.DialogResult = $true
+    })
+    $dialog.Add_ContentRendered({
+        param($sender, $eventArgs)
+        $sender.FindName('CancelButton').Focus() | Out-Null
+    })
+    return ($dialog.ShowDialog() -eq $true)
+}
+
 function Remove-Category($button) {
     $children = $ui.Categories.Children
     $index = $children.IndexOf($button)
@@ -843,21 +960,18 @@ function Add-Category($group) {
         $target = $sender.Tag
         $script:dialogOpen = $true
         try {
-            $message = "Удалить раздел «$($target.Tag.Name)» и его карточки из панели? Файлы и папки останутся на компьютере."
-            $answer = [Windows.MessageBox]::Show($window, $message, 'EdgeLauncher', 'YesNo', 'Question', 'No')
-            if ($answer -eq 'Yes') { Remove-Category $target }
+            if (Show-CategoryRemovalDialog $target.Tag) { Remove-Category $target }
         }
         finally { $script:dialogOpen = $false }
     })
     $context.Items.Add($delete) | Out-Null
+    Initialize-PanelMenu $context
     $context.Add_Opened({
         param($sender, $eventArgs)
-        $script:menuOpen = $true
         $from = $ui.Categories.Children.IndexOf($sender.Items[0].Tag)
         $sender.Items[0].IsEnabled = $from -gt 0
         $sender.Items[1].IsEnabled = $from -ge 0 -and $from -lt ($ui.Categories.Children.Count - 1)
     })
-    $context.Add_Closed({ $script:menuOpen = $false })
     $button.ContextMenu = $context
     $ui.Categories.Children.Add($button) | Out-Null
 }

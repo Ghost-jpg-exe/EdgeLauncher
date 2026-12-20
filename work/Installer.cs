@@ -13,9 +13,9 @@ using Microsoft.Win32;
 [assembly: AssemblyTitle("EdgeLauncher Setup")]
 [assembly: AssemblyProduct("EdgeLauncher")]
 [assembly: AssemblyDescription("EdgeLauncher installer for Windows")]
-[assembly: AssemblyVersion("1.4.0.0")]
-[assembly: AssemblyFileVersion("1.4.0.0")]
-[assembly: AssemblyInformationalVersion("1.4.0")]
+[assembly: AssemblyVersion("1.4.1.0")]
+[assembly: AssemblyFileVersion("1.4.1.0")]
+[assembly: AssemblyInformationalVersion("1.4.1")]
 
 internal static class Installer
 {
