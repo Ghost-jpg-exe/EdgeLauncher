@@ -17,22 +17,25 @@ EdgeLauncher — выдвижная панель для Windows, в которо
 
 ## Установка и запуск
 
-1. Скачай [EdgeLauncher.zip](https://github.com/Ghost-jpg-exe/EdgeLauncher/releases/latest/download/EdgeLauncher.zip).
-2. Распакуй архив в отдельную папку, оставив `EdgeLauncher.exe` и `EdgeLauncher.ps1` вместе.
-3. Запусти `EdgeLauncher.exe` и подведи мышь к левому краю экрана.
-4. Выбери нужный раздел или создай новый. Перетащи в него ярлыки и папки.
+1. Скачай [EdgeLauncherSetup.exe](https://github.com/Ghost-jpg-exe/EdgeLauncher/releases/latest/download/EdgeLauncherSetup.exe).
+2. Запусти установщик. Он проверит Windows PowerShell и .NET Framework 4.8, а при необходимости запустит официальный установщик .NET Framework.
+3. После установки панель запустится автоматически. В дальнейшем её можно открыть через меню «Пуск».
+4. Подведи мышь к выбранному краю экрана и перетащи ярлыки и папки в нужные разделы.
 
-Оформление, монитор, край экрана и автозапуск можно изменить в настройках панели (кнопка с шестерёнкой). Для работы требуется Windows с .NET Framework и Windows PowerShell 5.1.
+Поддерживаются Windows 10 версии 1607 и новее и Windows 11. При обновлении используется тот же установщик. Он сохраняет настройки и заменяет файлы установленной программы. Удаление доступно через список установленных приложений Windows.
+
+Для ручного запуска также доступен [ZIP-архив](https://github.com/Ghost-jpg-exe/EdgeLauncher/releases/latest/download/EdgeLauncher.zip).
 
 ## Исходный код и сборка
 
-Основная логика и интерфейс находятся в [EdgeLauncher.ps1](outputs/EdgeLauncher.ps1), а [Launcher.cs](work/Launcher.cs) отвечает за запуск без дополнительного окна консоли.
+Основная логика и интерфейс находятся в [EdgeLauncher.ps1](outputs/EdgeLauncher.ps1), программа запуска — в [Launcher.cs](work/Launcher.cs), установщик — в [Installer.cs](work/Installer.cs).
 
 Из корня репозитория в PowerShell:
 
 ```powershell
-& "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /codepage:65001 /reference:System.Windows.Forms.dll /out:outputs/EdgeLauncher.exe work/Launcher.cs
-Compress-Archive -LiteralPath outputs/EdgeLauncher.exe,outputs/EdgeLauncher.ps1 -DestinationPath outputs/EdgeLauncher.zip -Force
+powershell.exe -NoProfile -File .\build.ps1
 ```
+
+Скрипт скачивает проверенный официальный веб-установщик .NET Framework 4.8, собирает приложение, единый установщик и ZIP-архив. Установщик использует системную .NET Framework или запускает официальный компонент при необходимости. При обычной установке интернет не нужен.
 
 Настройки хранятся локально в `%LOCALAPPDATA%\EdgeLauncher\panels.json`.
