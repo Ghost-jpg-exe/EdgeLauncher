@@ -1,0 +1,10 @@
+# Local experiments, test fixtures and temporary files
+/work/*
+!/work/Launcher.cs
+/outputs/*
+!/outputs/EdgeLauncher.ps1
+!/outputs/EdgeLauncher.cmd
+!/outputs/EdgeLauncher.exe
+!/outputs/EdgeLauncher.zip
+!/outputs/EdgeLauncher-preview.png
+!/outputs/EdgeLauncher-themes.png
