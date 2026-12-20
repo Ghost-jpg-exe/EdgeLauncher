@@ -1,5 +1,19 @@
 # История изменений EdgeLauncher
 
+## v1.5.0
+
+**RU**
+
+- В настройках появился выбор русского и английского языков.
+- Переведены интерфейс, поиск, темы, контекстные меню, диалоги и сообщения об обновлениях.
+- Выбранный язык сохраняется после перезапуска, названия пользовательских разделов остаются прежними.
+
+**EN**
+
+- Added Russian and English language selection in Settings.
+- Localized the interface, search, themes, context menus, dialogs, and update notifications.
+- The selected language is saved across restarts, while user-defined category names are preserved.
+
 ## v1.4.1
 
 **RU**

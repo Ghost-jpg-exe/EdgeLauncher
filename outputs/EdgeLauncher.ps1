@@ -1,6 +1,6 @@
 ﻿param([switch]$EnableStartup)
 
-$appVersion = [version]'1.4.1'
+$appVersion = [version]'1.5.0'
 
 $startupDirectory = [Environment]::GetFolderPath([Environment+SpecialFolder]::Startup)
 $startupShortcut = Join-Path $startupDirectory 'EdgeLauncher.lnk'
@@ -101,6 +101,46 @@ if (!$state.PSObject.Properties['Edge']) { $state | Add-Member NoteProperty Edge
 
 if (!$state.PSObject.Properties['Theme']) { $state | Add-Member NoteProperty Theme 'Graphite' }
 
+
+if (!$state.PSObject.Properties['Language']) { $state | Add-Member NoteProperty Language 'ru' }
+$localizedText = @{
+    ru = @{
+        Settings='Настройки'; Language='Язык'; Search='Поиск по всем разделам'; ClearSearch='Очистить поиск'
+        Empty='Перетащи сюда ярлык или папку'; EmptyGroups='Создай раздел, чтобы добавить ярлыки'; NoResults='Ничего не найдено'
+        Theme='Оформление'; Monitor='Монитор'; Edge='Край экрана'; Startup='Запускать при входе в Windows'; Apply='Применить'
+        Updates='Обновления'; Check='Проверить'; CopyLink='Скопировать ссылку'; Exit='Выход'; AddShortcut='+ Ярлык'; AddFolder='+ Папка'; AddGroup='+ Раздел'
+        Graphite='Графит'; Aurora='Северное сияние'; Sunset='Закат'; Porcelain='Фарфор'; Left='Слева'; Right='Справа'; Top='Сверху'; Bottom='Снизу'
+        RemoveTile='Убрать из панели'; MoveLeft='Передвинуть влево'; MoveRight='Передвинуть вправо'; DeleteGroup='Удалить раздел'
+        DeleteTitle='Удалить раздел?'; DeleteMessage='Раздел «{0}» и его карточки будут удалены из панели.'; KeepFiles='Файлы и папки сохранятся на компьютере.'; Cancel='Отмена'; Delete='Удалить'
+        ShortcutFilter='Программы и ярлыки'; FolderPrompt='Выбери папку для панели EdgeLauncher'; NewGroup='Новый раздел'; GroupName='Название раздела'; Create='Создать'
+        OpenError='Не удалось открыть: {0}'; SaveError='Не удалось сохранить изменения. {0}'; StartupError='Не удалось изменить автозапуск: {0}'
+        MonitorNumber='Монитор {0}'; Primary=' (основной)'; CurrentVersion='Текущая версия {0}'; Checking='Версия {0} · проверяем обновления…'; UpToDate='Версия {0} · актуальная версия'
+        Available='Версия {0} · доступна v{1}'; UpdateTooltip='Настройки · доступно обновление v{0}'; NoInstaller='Доступна v{0}, установщик пока отсутствует.'
+        UpdateError='Версия {0} · не удалось проверить обновления. Попробуй ещё раз.'; LinkCopied='Доступна v{0} · ссылка на релиз скопирована'; CopyError='Не удалось скопировать ссылку.'
+    }
+    en = @{
+        Settings='Settings'; Language='Language'; Search='Search all categories'; ClearSearch='Clear search'
+        Empty='Drop a shortcut or folder here'; EmptyGroups='Create a category to add shortcuts'; NoResults='No results found'
+        Theme='Appearance'; Monitor='Monitor'; Edge='Screen edge'; Startup='Start with Windows'; Apply='Apply'
+        Updates='Updates'; Check='Check'; CopyLink='Copy link'; Exit='Exit'; AddShortcut='+ Shortcut'; AddFolder='+ Folder'; AddGroup='+ Category'
+        Graphite='Graphite'; Aurora='Northern Lights'; Sunset='Sunset'; Porcelain='Porcelain'; Left='Left'; Right='Right'; Top='Top'; Bottom='Bottom'
+        RemoveTile='Remove from panel'; MoveLeft='Move left'; MoveRight='Move right'; DeleteGroup='Delete category'
+        DeleteTitle='Delete category?'; DeleteMessage='The “{0}” category and its cards will be removed from the panel.'; KeepFiles='Files and folders will remain on your computer.'; Cancel='Cancel'; Delete='Delete'
+        ShortcutFilter='Applications and shortcuts'; FolderPrompt='Choose a folder for the EdgeLauncher panel'; NewGroup='New category'; GroupName='Category name'; Create='Create'
+        OpenError='Could not open: {0}'; SaveError='Could not save changes. {0}'; StartupError='Could not change startup settings: {0}'
+        MonitorNumber='Monitor {0}'; Primary=' (primary)'; CurrentVersion='Current version {0}'; Checking='Version {0} · checking for updates…'; UpToDate='Version {0} · up to date'
+        Available='Version {0} · v{1} available'; UpdateTooltip='Settings · update v{0} is available'; NoInstaller='v{0} is available, but the installer is not available yet.'
+        UpdateError='Version {0} · could not check for updates. Try again.'; LinkCopied='v{0} available · release link copied'; CopyError='Could not copy the link.'
+    }
+}
+if (!$localizedText.ContainsKey([string]$state.Language)) { $state.Language = 'ru' }
+$languageKeys = @('ru','en')
+function Get-Text([string]$key,[object[]]$values = @()) {
+    $text = $localizedText[$state.Language][$key]
+    if ($values.Count) { return ($text -f $values) }
+    return $text
+}
+
 function Save-Panels {
     try {
         [IO.Directory]::CreateDirectory($folder) | Out-Null
@@ -109,7 +149,7 @@ function Save-Panels {
         else { [IO.File]::Move("$file.tmp", $file) }
         return $true
     }
-    catch { [Windows.Forms.MessageBox]::Show("Не удалось сохранить изменения.`n$_") | Out-Null
+    catch { [Windows.Forms.MessageBox]::Show((Get-Text 'SaveError' @($_))) | Out-Null
         return $false }
 }
 
@@ -377,7 +417,7 @@ function Save-Panels {
    <DockPanel>
     <Grid DockPanel.Dock="Right" Width="37" Height="32">
      <Button x:Name="Settings" Content="⚙" Width="37" Height="32" Padding="0"
-      FontSize="18" ToolTip="Настройки" AutomationProperties.Name="Настройки" Style="{StaticResource Action}"/>
+      FontSize="18" ToolTip="{DynamicResource L.Settings}" AutomationProperties.Name="{DynamicResource L.Settings}" Style="{StaticResource Action}"/>
      <Border x:Name="UpdateBadge" Width="9" Height="9" CornerRadius="5" Background="{DynamicResource MarkBrush}" BorderBrush="{DynamicResource SurfaceBrush}"
              BorderThickness="1" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,1,1,0" IsHitTestVisible="False" Visibility="Collapsed"/>
     </Grid>
@@ -394,51 +434,53 @@ function Save-Panels {
      <Grid x:Name="Browse">
       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
       <Grid Margin="13,12,13,3" Height="36">
-       <TextBox x:Name="Search" Style="{StaticResource SearchInput}" AutomationProperties.Name="Поиск по всем разделам"/>
+       <TextBox x:Name="Search" Style="{StaticResource SearchInput}" AutomationProperties.Name="{DynamicResource L.Search}"/>
        <Canvas Width="16" Height="16" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="11,0,0,0" IsHitTestVisible="False">
         <Ellipse Width="11" Height="11" Canvas.Left="1" Canvas.Top="1" Stroke="{DynamicResource MutedBrush}" StrokeThickness="1.5"/>
         <Line X1="10" Y1="10" X2="15" Y2="15" Stroke="{DynamicResource MutedBrush}" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
        </Canvas>
-       <TextBlock x:Name="SearchHint" Text="Поиск по всем разделам" Foreground="{DynamicResource MutedBrush}" FontSize="13"
+       <TextBlock x:Name="SearchHint" Text="{DynamicResource L.Search}" Foreground="{DynamicResource MutedBrush}" FontSize="13"
                   Margin="33,0,33,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
        <Button x:Name="SearchClear" Content="×" Style="{StaticResource Action}" Visibility="Collapsed" Width="25" Height="26"
-               Padding="0" Margin="0,0,5,0" HorizontalAlignment="Right" Background="Transparent" ToolTip="Очистить поиск" AutomationProperties.Name="Очистить поиск"/>
+               Padding="0" Margin="0,0,5,0" HorizontalAlignment="Right" Background="Transparent" ToolTip="{DynamicResource L.ClearSearch}" AutomationProperties.Name="{DynamicResource L.ClearSearch}"/>
       </Grid>
       <ScrollViewer x:Name="Apps" Grid.Row="1" Style="{StaticResource PanelScrollViewer}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" AllowDrop="True" Background="Transparent" Padding="8">
        <WrapPanel x:Name="Tiles" ItemWidth="132"/>
       </ScrollViewer>
-      <TextBlock x:Name="Empty" Grid.Row="1" Text="Перетащи сюда ярлык или папку" Foreground="{DynamicResource MutedBrush}" FontSize="14"
+      <TextBlock x:Name="Empty" Grid.Row="1" Text="{DynamicResource L.Empty}" Foreground="{DynamicResource MutedBrush}" FontSize="14"
        HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
      </Grid>
      <ScrollViewer x:Name="Options" Style="{StaticResource PanelScrollViewer}" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
       <StackPanel Margin="14">
-       <TextBlock Text="Настройки" FontSize="19" FontWeight="SemiBold" Margin="0,0,0,9"/>
-       <TextBlock Text="Оформление" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,5"/>
-       <ComboBox x:Name="Theme" AutomationProperties.Name="Оформление" Style="{StaticResource SettingsCombo}" Margin="0,0,0,12"/>
-       <TextBlock Text="Монитор" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,5"/>
-       <ComboBox x:Name="Monitor" AutomationProperties.Name="Монитор" Style="{StaticResource SettingsCombo}" Margin="0,0,0,12"/>
-       <TextBlock Text="Край экрана" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,5"/>
-       <ComboBox x:Name="Edge" AutomationProperties.Name="Край экрана" Style="{StaticResource SettingsCombo}" Margin="0,0,0,15"/>
-       <CheckBox x:Name="Startup" Content="Запускать при входе в Windows"
+       <TextBlock Text="{DynamicResource L.Settings}" FontSize="19" FontWeight="SemiBold" Margin="0,0,0,9"/>
+       <TextBlock Text="{DynamicResource L.Language}" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,5"/>
+       <ComboBox x:Name="Language" AutomationProperties.Name="{DynamicResource L.Language}" Style="{StaticResource SettingsCombo}" Margin="0,0,0,12"/>
+       <TextBlock Text="{DynamicResource L.Theme}" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,5"/>
+       <ComboBox x:Name="Theme" AutomationProperties.Name="{DynamicResource L.Theme}" Style="{StaticResource SettingsCombo}" Margin="0,0,0,12"/>
+       <TextBlock Text="{DynamicResource L.Monitor}" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,5"/>
+       <ComboBox x:Name="Monitor" AutomationProperties.Name="{DynamicResource L.Monitor}" Style="{StaticResource SettingsCombo}" Margin="0,0,0,12"/>
+       <TextBlock Text="{DynamicResource L.Edge}" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,5"/>
+       <ComboBox x:Name="Edge" AutomationProperties.Name="{DynamicResource L.Edge}" Style="{StaticResource SettingsCombo}" Margin="0,0,0,15"/>
+       <CheckBox x:Name="Startup" Content="{DynamicResource L.Startup}"
                  Style="{StaticResource SettingsCheck}" Margin="0,0,0,15"/>
-       <Button x:Name="Apply" Content="Применить" HorizontalAlignment="Left" Background="{DynamicResource AccentBrush}" Style="{StaticResource Action}"/>
+       <Button x:Name="Apply" Content="{DynamicResource L.Apply}" HorizontalAlignment="Left" Background="{DynamicResource AccentBrush}" Style="{StaticResource Action}"/>
        <Border Height="1" Background="{DynamicResource PanelBorderBrush}" Margin="0,18,0,13"/>
-       <TextBlock Text="Обновления" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,7"/>
+       <TextBlock Text="{DynamicResource L.Updates}" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,7"/>
        <TextBlock x:Name="UpdateStatus" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,9"/>
        <StackPanel Orientation="Horizontal">
-        <Button x:Name="UpdateCheck" Content="Проверить" Style="{StaticResource Action}" Margin="0,0,7,0"/>
-        <Button x:Name="UpdateInstall" Content="Скопировать ссылку" Background="{DynamicResource AccentBrush}" Style="{StaticResource Action}" Visibility="Collapsed"/>
+        <Button x:Name="UpdateCheck" Content="{DynamicResource L.Check}" Style="{StaticResource Action}" Margin="0,0,7,0"/>
+        <Button x:Name="UpdateInstall" Content="{DynamicResource L.CopyLink}" Background="{DynamicResource AccentBrush}" Style="{StaticResource Action}" Visibility="Collapsed"/>
        </StackPanel>
       </StackPanel>
      </ScrollViewer>
     </Grid>
    </Border>
    <DockPanel Grid.Row="3" VerticalAlignment="Bottom">
-    <Button x:Name="Exit" DockPanel.Dock="Right" Content="Выход" Style="{StaticResource Action}"/>
+    <Button x:Name="Exit" DockPanel.Dock="Right" Content="{DynamicResource L.Exit}" Style="{StaticResource Action}"/>
     <StackPanel x:Name="Actions" Orientation="Horizontal">
-     <Button x:Name="AddShortcut" Content="+ Ярлык" Background="{DynamicResource AccentBrush}" Margin="0,0,7,0" Style="{StaticResource Action}"/>
-     <Button x:Name="AddFolder" Content="+ Папка" Margin="0,0,7,0" Style="{StaticResource Action}"/>
-     <Button x:Name="AddGroup" Content="+ Раздел" Style="{StaticResource Action}"/>
+     <Button x:Name="AddShortcut" Content="{DynamicResource L.AddShortcut}" Background="{DynamicResource AccentBrush}" Margin="0,0,7,0" Style="{StaticResource Action}"/>
+     <Button x:Name="AddFolder" Content="{DynamicResource L.AddFolder}" Margin="0,0,7,0" Style="{StaticResource Action}"/>
+     <Button x:Name="AddGroup" Content="{DynamicResource L.AddGroup}" Style="{StaticResource Action}"/>
     </StackPanel>
    </DockPanel>
   </Grid>
@@ -449,9 +491,13 @@ $reader = New-Object System.Xml.XmlNodeReader($markup)
 try { $window = [Windows.Markup.XamlReader]::Load($reader) }
 finally { $reader.Dispose() }
 $ui = @{}
-foreach ($name in 'Surface','Slide','Zoom','Settings','UpdateBadge','Nav','Categories','Browse','Search','SearchHint','SearchClear','Apps','Tiles','Empty','Options','UpdateStatus','UpdateCheck','UpdateInstall','Theme','Monitor','Edge','Startup','Apply','Actions','AddShortcut','AddFolder','AddGroup','Exit') {
+foreach ($name in 'Surface','Slide','Zoom','Settings','UpdateBadge','Nav','Categories','Browse','Search','SearchHint','SearchClear','Apps','Tiles','Empty','Options','Language','UpdateStatus','UpdateCheck','UpdateInstall','Theme','Monitor','Edge','Startup','Apply','Actions','AddShortcut','AddFolder','AddGroup','Exit') {
     $ui[$name] = $window.FindName($name)
 }
+function Set-LanguageResources {
+    foreach ($key in $localizedText[$state.Language].Keys) { $window.Resources['L.' + $key] = Get-Text $key }
+}
+Set-LanguageResources
 $activeGroup = $state.Groups | Select-Object -First 1
 $iconCache = @{}
 $converter = New-Object Windows.Media.BrushConverter
@@ -656,7 +702,7 @@ function Update-Tiles {
                 }
                 catch {
                     $script:dialogOpen = $true
-                    try { [Windows.MessageBox]::Show($window, "Не удалось открыть: $($sender.Tag)", 'EdgeLauncher') | Out-Null }
+                    try { [Windows.MessageBox]::Show($window, (Get-Text 'OpenError' @($sender.Tag)), 'EdgeLauncher') | Out-Null }
                     finally { $script:dialogOpen = $false }
                 }
             })
@@ -688,7 +734,7 @@ function Update-Tiles {
 
             $context = New-Object Windows.Controls.ContextMenu
             $remove = New-Object Windows.Controls.MenuItem
-            $remove.Header = 'Убрать из панели'
+            $remove.Header = Get-Text 'RemoveTile'
             $remove.Tag = @{ Path = $path; Group = $group }
             $remove.Add_Click({
                 param($sender, $eventArgs)
@@ -705,7 +751,7 @@ function Update-Tiles {
             $ui.Tiles.Children.Add($tile) | Out-Null
         }
     }
-    $ui.Empty.Text = if (!$activeGroup) { 'Создай раздел, чтобы добавить ярлыки' } elseif ($searching) { 'Ничего не найдено' } else { 'Перетащи сюда ярлык или папку' }
+    $ui.Empty.Text = if (!$activeGroup) { Get-Text 'EmptyGroups' } elseif ($searching) { Get-Text 'NoResults' } else { Get-Text 'Empty' }
     $ui.Empty.Visibility = if ($ui.Tiles.Children.Count) { 'Collapsed' } else { 'Visible' }
 }
 
@@ -824,7 +870,7 @@ function Update-CategoryDrag([Windows.Point]$point) {
 function Show-CategoryRemovalDialog($group) {
     [xml]$dialogMarkup = @"
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Удаление раздела"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="{DynamicResource L.DeleteGroup}"
         Width="372" SizeToContent="Height" WindowStyle="None" ResizeMode="NoResize" AllowsTransparency="True"
         Background="Transparent" ShowInTaskbar="False" Topmost="True" WindowStartupLocation="CenterOwner"
         FontFamily="Segoe UI" Foreground="{DynamicResource TextBrush}" UseLayoutRounding="True">
@@ -834,13 +880,13 @@ function Show-CategoryRemovalDialog($group) {
     <Border DockPanel.Dock="Left" Width="33" Height="33" CornerRadius="11" Background="{DynamicResource AccentBrush}" Margin="0,0,12,0">
      <TextBlock Text="!" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource MarkBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
     </Border>
-    <TextBlock Text="Удалить раздел?" FontSize="19" FontWeight="SemiBold" VerticalAlignment="Center"/>
+    <TextBlock Text="{DynamicResource L.DeleteTitle}" FontSize="19" FontWeight="SemiBold" VerticalAlignment="Center"/>
    </DockPanel>
    <TextBlock x:Name="Message" TextWrapping="Wrap" FontSize="14" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,6"/>
-   <TextBlock Text="Файлы и папки сохранятся на компьютере." TextWrapping="Wrap" FontSize="13" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,19"/>
+   <TextBlock Text="{DynamicResource L.KeepFiles}" TextWrapping="Wrap" FontSize="13" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,19"/>
    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-    <Button x:Name="CancelButton" Content="Отмена" IsDefault="True" IsCancel="True" MinWidth="94" Style="{DynamicResource Action}" Margin="0,0,8,0"/>
-    <Button x:Name="DeleteButton" Content="Удалить" MinWidth="94" Background="{DynamicResource AccentBrush}" Style="{DynamicResource Action}"/>
+    <Button x:Name="CancelButton" Content="{DynamicResource L.Cancel}" IsDefault="True" IsCancel="True" MinWidth="94" Style="{DynamicResource Action}" Margin="0,0,8,0"/>
+    <Button x:Name="DeleteButton" Content="{DynamicResource L.Delete}" MinWidth="94" Background="{DynamicResource AccentBrush}" Style="{DynamicResource Action}"/>
    </StackPanel>
   </StackPanel>
  </Border>
@@ -852,8 +898,9 @@ function Show-CategoryRemovalDialog($group) {
     foreach ($key in 'Action','TextBrush','MutedBrush','CardBrush','FrameBrush','ControlBrush','AccentBrush','MarkBrush','HoverBrush','FocusBrush') {
         $dialog.Resources[$key] = $window.Resources[$key]
     }
+    foreach ($key in $localizedText[$state.Language].Keys) { $dialog.Resources['L.' + $key] = Get-Text $key }
     $dialog.Owner = $window
-    $dialog.FindName('Message').Text = "Раздел «$($group.Name)» и его карточки будут удалены из панели."
+    $dialog.FindName('Message').Text = Get-Text 'DeleteMessage' @($group.Name)
     $dialog.FindName('CancelButton').Add_Click({
         param($sender, $eventArgs)
         $owner = [Windows.Window]::GetWindow($sender)
@@ -934,7 +981,7 @@ function Add-Category($group) {
     })
     $context = New-Object Windows.Controls.ContextMenu
     $left = New-Object Windows.Controls.MenuItem
-    $left.Header = 'Передвинуть влево'
+    $left.Header = Get-Text 'MoveLeft'
     $left.Tag = $button
     $left.Add_Click({
         param($sender, $eventArgs)
@@ -942,7 +989,7 @@ function Add-Category($group) {
         Move-Category $sender.Tag ($from - 1)
     })
     $right = New-Object Windows.Controls.MenuItem
-    $right.Header = 'Передвинуть вправо'
+    $right.Header = Get-Text 'MoveRight'
     $right.Tag = $button
     $right.Add_Click({
         param($sender, $eventArgs)
@@ -953,7 +1000,7 @@ function Add-Category($group) {
     $context.Items.Add($right) | Out-Null
     $context.Items.Add((New-Object Windows.Controls.Separator)) | Out-Null
     $delete = New-Object Windows.Controls.MenuItem
-    $delete.Header = 'Удалить раздел'
+    $delete.Header = Get-Text 'DeleteGroup'
     $delete.Tag = $button
     $delete.Add_Click({
         param($sender, $eventArgs)
@@ -968,6 +1015,9 @@ function Add-Category($group) {
     Initialize-PanelMenu $context
     $context.Add_Opened({
         param($sender, $eventArgs)
+        $sender.Items[0].Header = Get-Text 'MoveLeft'
+        $sender.Items[1].Header = Get-Text 'MoveRight'
+        $sender.Items[3].Header = Get-Text 'DeleteGroup'
         $from = $ui.Categories.Children.IndexOf($sender.Items[0].Tag)
         $sender.Items[0].IsEnabled = $from -gt 0
         $sender.Items[1].IsEnabled = $from -ge 0 -and $from -lt ($ui.Categories.Children.Count - 1)
@@ -1023,14 +1073,14 @@ $ui.Apps.Add_PreviewDrop({
 $ui.AddShortcut.Add_Click({
     $dialog = New-Object Microsoft.Win32.OpenFileDialog
     $dialog.Multiselect = $true
-    $dialog.Filter = 'Программы и ярлыки|*.exe;*.lnk;*.url;*.appref-ms'
+    $dialog.Filter = (Get-Text 'ShortcutFilter') + '|*.exe;*.lnk;*.url;*.appref-ms'
     $script:dialogOpen = $true
     try { if ($dialog.ShowDialog($window)) { Add-Paths $dialog.FileNames } }
     finally { $script:dialogOpen = $false }
 })
 $ui.AddFolder.Add_Click({
     $dialog = New-Object Windows.Forms.FolderBrowserDialog
-    $dialog.Description = 'Выбери папку для панели EdgeLauncher'
+    $dialog.Description = Get-Text 'FolderPrompt'
     $dialog.SelectedPath = [Environment]::GetFolderPath('DesktopDirectory')
     $dialog.ShowNewFolderButton = $false
     $script:dialogOpen = $true
@@ -1046,7 +1096,7 @@ $ui.AddFolder.Add_Click({
 })
 $ui.AddGroup.Add_Click({
     $dialog = New-Object Windows.Window
-    $dialog.Title = 'Новый раздел'
+    $dialog.Title = Get-Text 'NewGroup'
     $dialog.Owner = $window
     $dialog.WindowStartupLocation = 'CenterOwner'
     $dialog.ResizeMode = 'NoResize'
@@ -1063,9 +1113,9 @@ $ui.AddGroup.Add_Click({
     $inputBox.FontSize = 14
     $inputBox.MaxLength = 48
     $inputBox.Padding = New-Object Windows.Thickness(7)
-    [Windows.Automation.AutomationProperties]::SetName($inputBox, 'Название раздела')
+    [Windows.Automation.AutomationProperties]::SetName($inputBox, (Get-Text 'GroupName'))
     $button = New-Object Windows.Controls.Button
-    $button.Content = 'Создать'
+    $button.Content = Get-Text 'Create'
     $button.IsDefault = $true
     $button.Margin = New-Object Windows.Thickness(0,12,0,0)
     $button.Style = $window.Resources['Action']
@@ -1102,10 +1152,15 @@ function Get-LauncherScreen {
     return [Windows.Forms.Screen]::PrimaryScreen
 }
 
-foreach ($key in $themeKeys) { $ui.Theme.Items.Add($themes[$key].Name) | Out-Null }
-$edgeLabels = [ordered]@{ Left = 'Слева'; Right = 'Справа'; Top = 'Сверху'; Bottom = 'Снизу' }
-$edgeKeys = @($edgeLabels.Keys)
-foreach ($key in $edgeKeys) { $ui.Edge.Items.Add($edgeLabels[$key]) | Out-Null }
+$edgeKeys = @('Left','Right','Top','Bottom')
+foreach ($label in 'Русский','English') { $ui.Language.Items.Add($label) | Out-Null }
+function Set-LocalizedChoices {
+    $ui.Theme.Items.Clear()
+    foreach ($key in $themeKeys) { $ui.Theme.Items.Add((Get-Text $key)) | Out-Null }
+    $ui.Edge.Items.Clear()
+    foreach ($key in $edgeKeys) { $ui.Edge.Items.Add((Get-Text $key)) | Out-Null }
+}
+Set-LocalizedChoices
 
 # Check public release metadata asynchronously; never run code returned by the service.
 Add-Type -ReferencedAssemblies 'System.Web.Extensions.dll' -TypeDefinition @"
@@ -1161,7 +1216,18 @@ public static class EdgeLauncherReleaseCheck
 $updateTask = $null
 $updateVersion = $null
 $lastUpdateCheck = [DateTime]::MinValue
-$ui.UpdateStatus.Text = "Текущая версия $appVersion"
+$updateTextKey = 'CurrentVersion'
+$updateTextValues = @($appVersion)
+function Refresh-UpdateText {
+    $ui.UpdateStatus.Text = Get-Text $script:updateTextKey $script:updateTextValues
+    $ui.Settings.ToolTip = if ($script:updateVersion) { Get-Text 'UpdateTooltip' @($script:updateVersion) } else { Get-Text 'Settings' }
+}
+function Set-UpdateText([string]$key, [object[]]$values = @()) {
+    $script:updateTextKey = $key
+    $script:updateTextValues = $values
+    Refresh-UpdateText
+}
+Refresh-UpdateText
 
 function Start-UpdateCheck {
     if ($script:updateTask) { return }
@@ -1169,8 +1235,7 @@ function Start-UpdateCheck {
     $script:updateVersion = $null
     $ui.UpdateInstall.Visibility = 'Collapsed'
     $ui.UpdateBadge.Visibility = 'Collapsed'
-    $ui.Settings.ToolTip = 'Настройки'
-    $ui.UpdateStatus.Text = "Версия $appVersion · проверяем обновления…"
+    Set-UpdateText 'Checking' @($appVersion)
     $ui.UpdateCheck.IsEnabled = $false
     $script:updateTask = [EdgeLauncherReleaseCheck]::Check()
 }
@@ -1182,17 +1247,17 @@ function Complete-UpdateCheck {
     try {
         $result = $task.GetAwaiter().GetResult()
         $version = [version]$result.Version
-        if ($version -le $appVersion) { $ui.UpdateStatus.Text = "Версия $appVersion · актуальная версия" }
+        if ($version -le $appVersion) { Set-UpdateText 'UpToDate' @($appVersion) }
         elseif ($result.HasInstaller) {
             $script:updateVersion = $version
-            $ui.UpdateStatus.Text = "Версия $appVersion · доступна v$version"
+            Set-UpdateText 'Available' @($appVersion,$version)
             $ui.UpdateInstall.Visibility = 'Visible'
             $ui.UpdateBadge.Visibility = 'Visible'
-            $ui.Settings.ToolTip = "Настройки · доступно обновление v$version"
+
         }
-        else { $ui.UpdateStatus.Text = "Доступна v$version, установщик пока отсутствует." }
+        else { Set-UpdateText 'NoInstaller' @($version) }
     }
-    catch { $ui.UpdateStatus.Text = "Версия $appVersion · не удалось проверить обновления. Попробуй ещё раз." }
+    catch { Set-UpdateText 'UpdateError' @($appVersion) }
     finally { $ui.UpdateCheck.IsEnabled = $true }
 }
 
@@ -1201,9 +1266,9 @@ $ui.UpdateInstall.Add_Click({
     if (!$script:updateVersion) { return }
     try {
         [Windows.Clipboard]::SetText("https://github.com/Ghost-jpg-exe/EdgeLauncher/releases/tag/v$($script:updateVersion)")
-        $ui.UpdateStatus.Text = "Доступна v$($script:updateVersion) · ссылка на релиз скопирована"
+        Set-UpdateText 'LinkCopied' @($script:updateVersion)
     }
-    catch { $ui.UpdateStatus.Text = 'Не удалось скопировать ссылку.' }
+    catch { Set-UpdateText 'CopyError' }
 })
 $updateTimer = New-Object Windows.Threading.DispatcherTimer
 $updateTimer.Interval = [TimeSpan]::FromMilliseconds(250)
@@ -1217,12 +1282,13 @@ $ui.Settings.Add_Click({
     $ui.Monitor.Items.Clear()
     foreach ($display in $displays) {
         $number = $display.DeviceName -replace '^.*DISPLAY', ''
-        $caption = "Монитор $number"
-        if ($display.Primary) { $caption += ' (основной)' }
+        $caption = (Get-Text 'MonitorNumber' @($number))
+        if ($display.Primary) { $caption += Get-Text 'Primary' }
         $index = $ui.Monitor.Items.Add($caption)
         if ($display.DeviceName -eq $selected.DeviceName) { $ui.Monitor.SelectedIndex = $index }
     }
     $ui.Startup.IsChecked = [IO.File]::Exists($startupShortcut)
+    $ui.Language.SelectedIndex = [Array]::IndexOf($languageKeys, $state.Language)
     $ui.Theme.SelectedIndex = [Array]::IndexOf($themeKeys, $state.Theme)
     $ui.Edge.SelectedIndex = [Math]::Max(0, [Array]::IndexOf($edgeKeys, $state.Edge))
     $ui.Settings.SetResourceReference([Windows.Controls.Control]::BackgroundProperty, "AccentBrush")
@@ -1232,15 +1298,21 @@ $ui.Settings.Add_Click({
     $ui.Actions.Visibility = 'Collapsed'
 })
 $ui.Apply.Add_Click({
-    if ($ui.Monitor.SelectedIndex -lt 0 -or $ui.Edge.SelectedIndex -lt 0 -or $ui.Theme.SelectedIndex -lt 0) { return }
+    if ($ui.Monitor.SelectedIndex -lt 0 -or $ui.Edge.SelectedIndex -lt 0 -or $ui.Theme.SelectedIndex -lt 0 -or $ui.Language.SelectedIndex -lt 0) { return }
     $oldDisplay = $state.Display
     $oldEdge = $state.Edge
     $oldTheme = $state.Theme
+    $oldLanguage = $state.Language
     $oldScreen = (Get-LauncherScreen).DeviceName
     $state.Display = $displays[$ui.Monitor.SelectedIndex].DeviceName
     $state.Edge = $edgeKeys[$ui.Edge.SelectedIndex]
     $state.Theme = $themeKeys[$ui.Theme.SelectedIndex]
+    $state.Language = $languageKeys[$ui.Language.SelectedIndex]
     if (Save-Panels) {
+        Set-LanguageResources
+        Set-LocalizedChoices
+        Refresh-UpdateText
+        if ($trayExit) { $trayExit.Text = Get-Text 'Exit' }
         try {
             if ([bool]$ui.Startup.IsChecked -ne [IO.File]::Exists($startupShortcut)) {
                 Set-LauncherStartup ([bool]$ui.Startup.IsChecked)
@@ -1248,10 +1320,9 @@ $ui.Apply.Add_Click({
         }
         catch {
             $script:dialogOpen = $true
-            try { [Windows.MessageBox]::Show($window, "Не удалось изменить автозапуск: $_", 'EdgeLauncher') | Out-Null }
+            try { [Windows.MessageBox]::Show($window, (Get-Text 'StartupError' @($_)), 'EdgeLauncher') | Out-Null }
             finally { $script:dialogOpen = $false }
             $ui.Startup.IsChecked = [IO.File]::Exists($startupShortcut)
-            return
         }
         Set-LauncherTheme $state.Theme
         Select-Group $activeGroup
@@ -1261,6 +1332,7 @@ $ui.Apply.Add_Click({
         $state.Display = $oldDisplay
         $state.Edge = $oldEdge
         $state.Theme = $oldTheme
+        $state.Language = $oldLanguage
     }
 })
 $ui.Exit.Add_Click({ Close-Launcher "Exiting" })
@@ -1434,7 +1506,7 @@ $timer.Add_Tick({
     if ($window.IsVisible) {
         if ($categoryDrag.Moving) { Update-CategoryDrag ([Windows.Input.Mouse]::GetPosition($ui.Nav)) }
         if ($motion.Phase -in "Closing","Exiting") { return }
-        if ($dialogOpen -or $menuOpen -or $categoryDrag.Button -or $ui.Monitor.IsDropDownOpen -or $ui.Theme.IsDropDownOpen -or $ui.Edge.IsDropDownOpen -or
+        if ($dialogOpen -or $menuOpen -or $categoryDrag.Button -or $ui.Monitor.IsDropDownOpen -or $ui.Theme.IsDropDownOpen -or $ui.Edge.IsDropDownOpen -or $ui.Language.IsDropDownOpen -or
                 [DateTime]::UtcNow -lt $keepOpenUntil -or $atEdge -or (Get-WindowBounds).Contains($point)) {
             $script:outsideTicks = 0
             if ($motion.Phase -eq "HoverClosing") { Start-PanelTransition "Open" }
@@ -1460,7 +1532,7 @@ $tray.Icon = if ($launcherIcon) { $launcherIcon } else { [Drawing.SystemIcons]::
 $tray.Text = 'EdgeLauncher'
 $tray.Visible = $true
 $trayMenu = New-Object Windows.Forms.ContextMenuStrip
-$trayExit = $trayMenu.Items.Add('Выход')
+$trayExit = $trayMenu.Items.Add((Get-Text 'Exit'))
 $trayExit.Add_Click({ Close-Launcher "Exiting" })
 $tray.ContextMenuStrip = $trayMenu
 $tray.Add_DoubleClick({
