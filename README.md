@@ -4,6 +4,8 @@ EdgeLauncher — выдвижная панель для Windows, в которо
 
 ![Темы оформления EdgeLauncher](outputs/EdgeLauncher-themes.png)
 
+[Все версии](https://github.com/Ghost-jpg-exe/EdgeLauncher/releases) · [История изменений](CHANGELOG.md)
+
 ## Возможности
 
 - Собственные разделы для приложений, игр и папок.
@@ -15,7 +17,7 @@ EdgeLauncher — выдвижная панель для Windows, в которо
 
 ## Установка и запуск
 
-1. Скачай [EdgeLauncher.zip](outputs/EdgeLauncher.zip).
+1. Скачай [EdgeLauncher.zip](https://github.com/Ghost-jpg-exe/EdgeLauncher/releases/latest/download/EdgeLauncher.zip).
 2. Распакуй архив в отдельную папку, оставив `EdgeLauncher.exe` и `EdgeLauncher.ps1` вместе.
 3. Запусти `EdgeLauncher.exe` и подведи мышь к левому краю экрана.
 4. Выбери нужный раздел или создай новый. Перетащи в него ярлыки и папки.
